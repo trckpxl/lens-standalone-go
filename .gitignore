@@ -1,0 +1,11 @@
+# Binary builds
+lens-standalone
+lens-standalone.exe
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test output
+*.txt
