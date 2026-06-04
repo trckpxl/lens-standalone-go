@@ -10,6 +10,7 @@ import (
 	"os"
 
 	_ "golang.org/x/image/webp"
+	"golang.org/x/image/draw"
 )
 
 const DefaultImageMaxDimension = 1500
@@ -58,7 +59,7 @@ func processImageInternal(img image.Image) (*ProcessedImage, error) {
 			finalH = DefaultImageMaxDimension
 			finalW = int(float64(w) * (float64(DefaultImageMaxDimension) / float64(h)))
 		}
-		img = resizeNearest(img, finalW, finalH)
+		img = resizeHighQuality(img, finalW, finalH)
 	}
 
 	var buf bytes.Buffer
@@ -73,18 +74,10 @@ func processImageInternal(img image.Image) (*ProcessedImage, error) {
 	}, nil
 }
 
-func resizeNearest(img image.Image, w, h int) image.Image {
-	newImg := image.NewRGBA(image.Rect(0, 0, w, h))
-	bounds := img.Bounds()
-	oldW := bounds.Dx()
-	oldH := bounds.Dy()
-
-	for y := 0; y < h; y++ {
-		for x := 0; x < w; x++ {
-			srcX := x * oldW / w
-			srcY := y * oldH / h
-			newImg.Set(x, y, img.At(bounds.Min.X+srcX, bounds.Min.Y+srcY))
-		}
-	}
-	return newImg
+// resizeHighQuality uses CatmullRom interpolation (similar to Lanczos3)
+// to match the Rust image crate's Lanczos3 resampling quality.
+func resizeHighQuality(img image.Image, w, h int) image.Image {
+	dst := image.NewRGBA(image.Rect(0, 0, w, h))
+	draw.CatmullRom.Scale(dst, dst.Bounds(), img, img.Bounds(), draw.Over, nil)
+	return dst
 }
